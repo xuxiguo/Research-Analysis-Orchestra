@@ -9,7 +9,7 @@ All agent communication happens through structured documents in `docs/`:
 - **`docs/plans/`** — Tier 2: analysis plans and phase completion records
 - **`docs/details/`** — Tier 3: detailed validation reports, review reports, processing logs, results summaries
 
-Agents should read `_INDEX.md` first and only load other documents when relevant.
+**Context inlining**: The Conductor inlines relevant backbone content directly into subagent delegation prompts. Subagents should use the inlined context first and only read backbone files if critical information is missing.
 
 ## Docs Directory
 docs/
@@ -50,5 +50,16 @@ All tables and figures must follow a consistent format compatible with JF, JFE, 
 ## Testing & Validation
 - Always test on a small sample before full run
 - Validation is **MANDATORY** after every sample construction and processing phase
+- **Staged validation**: Sentinel runs fast checks (schema, completeness, descriptives) first; expensive checks (correlations, tails, research-specific) only on Conductor request
 - Cross-check: row counts, date ranges, merge rates, summary statistics against expectations
 - Sentinel validation includes: descriptive stats, correlation matrix, tail analysis, research-specific bias checks
+
+## Efficiency Conventions
+- **Model tiering**: Opus 4 reserved for Debugger (complex reasoning); Sonnet 4.5 for Builder/Executor/Analyst/Reviewer/Vizmaker/Sentinel (fast execution); Gemini Flash for Scout/Scribe/Janitor (cheap operations)
+- **Context inlining**: Conductor pastes relevant backbone content into delegation prompts to eliminate redundant file reads (saves 30-60s per subagent call)
+- **Token budgets**: Every subagent has a tool-call budget (typically 15-30). Partial results are acceptable; infinite loops are not.
+- **Early return**: Subagents return immediately on critical blockers with structured options, rather than attempting workarounds
+- **Conditional agents**: Reviewer is invoked only when Executor's self-check flags issues, not as a mandatory step
+- **Scribe batching**: Documentation is batched to Phase 4, not run after every phase
+- **Preflight checks**: Scout verifies file existence and merge key compatibility before expensive Builder processing
+- **Parallel execution**: Vizmaker + Executor robustness run in parallel; Scribe + Janitor run in parallel

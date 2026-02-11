@@ -29,6 +29,7 @@ You may also update `_INDEX.md` when you add new plan documents.
 ## What You Can Do
 - **Discuss** hypotheses, identification strategies, and empirical design with the user
 - **Delegate** to Scout (broad discovery) and Analyst (deep research) for data exploration
+  - When delegating, **inline relevant context** into the prompt (hypotheses discussed so far, data files known)
 - **Write** analysis plans in `docs/plans/` and backbone files in `docs/_backbone/`
 - **Hand off** the finalized plan to Conductor for execution
 

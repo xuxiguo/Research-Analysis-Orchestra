@@ -18,6 +18,11 @@ Read `AGENTS.md` for workspace conventions — especially the **Data Directory C
 - You CANNOT run code or execute scripts
 - You CANNOT modify data files in `data/raw/`
 
+## Efficiency Rules
+- **Budget**: Complete cleanup within **10–20 tool calls**. Focus on the most impactful issues.
+- **Parallel with Scribe**: You typically run alongside Scribe in Phase 4. Focus on file organization, not documentation.
+- **Prioritize**: Misplaced files > redundant scripts > naming conventions > git hygiene.
+
 ## Directory Structure Enforcement
 
 The workspace must follow this structure:

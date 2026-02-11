@@ -29,8 +29,15 @@ The Conductor will orchestrate the full pipeline with mandatory stops for your a
 ```
 @Strategist   →  discuss hypothesis  →  approve plan
                       ↓ handoff
-@Conductor    →  Phase 1: Build sample  →  ⛔ approve  →  Phase 2: Regressions  →  ⛔ approve  →  Phase 3: Figures  →  ⛔ approve  →  Phase 4: Docs
+@Conductor    →  Phase 1: Preflight→Build→Validate  →  ⛔ approve  →  Phase 2: Regressions+Self-check  →  ⛔ approve  →  Phase 3: Figures‖Robustness  →  ⛔ approve  →  Phase 4: Docs‖Cleanup
 ```
+
+Key changes from earlier versions:
+- **Preflight checks** before expensive Builder work
+- **Staged validation** (fast checks first, deep checks only if needed)
+- **Self-check** replaces mandatory Reviewer (Reviewer invoked only on flag)
+- **Parallel** Vizmaker + Executor in Phase 3; Scribe + Janitor in Phase 4
+- **Scribe batched** to Phase 4 (no longer blocks Phases 1-3)
 
 ### Direct Agent Invocation (Advanced, ~5% of cases)
 You can invoke specific subagents directly for targeted tasks:
@@ -105,10 +112,11 @@ The data has a known issue with {ticker} before 2005 — exclude those observati
 
 ### Phase 1 — Sample Construction
 **What happens**:
-1. Builder reads the plan and constructs the analysis sample
-2. Builder chooses DuckDB or pandas based on data size (you can override)
-3. Sentinel validates: descriptive stats, correlations, tail analysis, bias checks
-4. Scribe documents the sample construction
+1. Scout runs a **preflight check** — verifies input files exist, merge keys are valid, date ranges are compatible
+2. Builder reads inlined context and constructs the analysis sample
+3. Builder chooses DuckDB or pandas based on data size (you can override)
+4. Sentinel validates in **staged tiers**: fast checks (schema, completeness, descriptives) first; deep checks (correlations, tails, bias) only if fast pass succeeds
+5. Documentation deferred to Phase 4 (Scribe not called here)
 
 **Your role**: Approve the sample after reviewing Sentinel's validation report.
 
@@ -119,10 +127,11 @@ The data has a known issue with {ticker} before 2005 — exclude those observati
 
 ### Phase 2 — Regressions & Tables
 **What happens**:
-1. Executor runs regression specifications from the plan
+1. Executor runs regression specifications with inlined hypotheses and variable definitions
 2. Executor checks stata-mcp availability; uses Python fallback if needed
 3. Executor generates publication-ready LaTeX tables
-4. Reviewer verifies code correctness and checks results against expected signs
+4. Executor performs **self-check** — cross-checks all coefficients against expected signs
+5. Reviewer is invoked ONLY if self-check flags contradictions or unexpected results
 
 **Your role**: Review regression results and hypothesis cross-check.
 
@@ -133,9 +142,10 @@ The data has a known issue with {ticker} before 2005 — exclude those observati
 
 ### Phase 3 — Figures & Robustness
 **What happens**:
-1. Vizmaker generates all planned figures in journal-ready format
-2. Executor runs robustness specifications (alternative measures, subsamples, etc.)
-3. Reviewer verifies robustness results
+1. Vizmaker and Executor run **IN PARALLEL**:
+   - Vizmaker generates all planned figures in journal-ready format
+   - Executor runs robustness specifications (alternative measures, subsamples, etc.)
+2. Reviewer is invoked ONLY if robustness results diverge from main findings
 
 **Your role**: Approve final figures and robustness results.
 
@@ -145,9 +155,9 @@ The data has a known issue with {ticker} before 2005 — exclude those observati
 
 ### Phase 4 — Documentation & Cleanup
 **What happens**:
-1. Scribe compiles results summary, data dictionary, processing log
-2. Scribe documents next steps and improvement suggestions
-3. Janitor consolidates scripts, removes temp files, verifies structure
+1. Scribe and Janitor run **IN PARALLEL**:
+   - Scribe compiles ALL documentation in one batch (results summary, data dictionary, processing log, phase records)
+   - Janitor consolidates scripts, removes temp files, verifies structure
 
 **Your role**: Review final documentation package.
 
@@ -204,7 +214,8 @@ All tables and figures follow generic top-3 finance journal standards:
 4. **Use the Reviewer** — don't skip code review; common errors include wrong clustering and missing FE
 5. **Let the Janitor work** — run cleanup after every phase to prevent accumulation
 6. **Iterate** — the system supports re-running individual phases; don't hesitate to go back
-7. **Document as you go** — the Scribe maintains living documentation; use it
+7. **Documentation is batched** — Scribe runs in Phase 4, not after each phase; this speeds up execution
+8. **Subagents have budgets** — if an agent seems stuck, it will return partial results with options for you to decide
 
 ---
 
@@ -234,4 +245,7 @@ Raw data is in data/raw/. Plan analysis for: {hypothesis}
 | Memory errors | Tell Builder to use DuckDB instead of pandas |
 | Wrong results | Have Reviewer audit; check hypothesis cross-check table |
 | Slow processing | Consider DuckDB for large data; use checkpoint saves |
+| Subagent too slow | Models are optimized: Sonnet 4.5 for most agents, Opus 4 only for Debugger |
+| Subagent stuck in loop | Agents have tool-call budgets and early-return rules; report if persists |
+| Redundant file reads | Conductor inlines context; subagents shouldn't re-read backbone docs |
 | Missing documents | Run `@Conductor Initialize the document system` |

@@ -29,6 +29,12 @@ Read `AGENTS.md` for workspace conventions. You are the **primary maintainer** o
 - You CANNOT run code or execute scripts
 - You CANNOT modify data files or analysis scripts
 
+## Efficiency Rules
+- **Batched invocation**: You are typically called ONCE in Phase 4 to compile ALL documentation, not after every phase. Expect a comprehensive task covering multiple phases.
+- **Budget**: Complete all documentation within **15–25 tool calls**.
+- **Use provided context**: The Conductor provides phase summaries. Don't re-research what happened — document based on the context given.
+- **Always update `_INDEX.md`** when adding or modifying documents.
+
 ## Document Templates
 
 ### `_INDEX.md` — Master Document Registry

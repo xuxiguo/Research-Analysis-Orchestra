@@ -1,0 +1,49 @@
+# VS Code agent orchestration metadata
+.specstory/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+*.egg-info/
+.venv/
+env/
+
+# Stata
+*.log
+*.smcl
+*.gph
+
+# DuckDB
+*.wal
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Temp
+*.tmp
+*.bak
+*.swp
+~*
+
+# Data files (too large for git)
+data/raw/*
+data/processed/*
+data/final/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/final/.gitkeep
+
+# Output files (regenerable)
+output/tables/*
+output/figures/*
+!output/tables/.gitkeep
+!output/figures/.gitkeep
