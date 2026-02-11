@@ -51,8 +51,16 @@ If the doc system doesn't exist yet:
 2. Create output directories: `output/tables/`, `output/figures/`
 3. Create data directories: `data/raw/`, `data/processed/`, `data/final/`
 4. Create script directories: `scripts/`, `scripts/style/`
-5. Initialize backbone files (`_INDEX.md`, `_HYPOTHESES.md`, `_DATA.md`, `_STATUS.md`) — delegate to Scribe
-6. Read the analysis plan from `docs/plans/`
+5. If on cluster: create `logs/` directory for SLURM output
+6. Initialize backbone files (`_INDEX.md`, `_HYPOTHESES.md`, `_DATA.md`, `_STATUS.md`) — delegate to Scribe
+7. Read the analysis plan from `docs/plans/`
+
+**Compute Environment Detection**:
+The user declares their environment at the start ("I'm on personal computer" or "I'm on cluster"). Record this and **inline it into EVERY subagent delegation prompt**:
+- **Personal Computer**: Stata available, run everything locally, save `.dta` for Stata regressions
+- **Cluster (SLURM)**: NO Stata, heavy jobs must be submitted via `sbatch`, write SLURM wrapper scripts alongside Python scripts, skip `.dta` saves
+
+If the user hasn't specified, ask: "Are you running on your personal computer (Stata available, local execution) or on a cluster (SLURM, no Stata)?"
 
 ### Phase 1 — Sample Construction
 
@@ -68,8 +76,10 @@ If Scout reports missing files or incompatible keys → STOP and report to user 
 **Step 2 — Build Sample**
 Delegate to **Builder**: construct analysis sample per plan specifications
 - **Inline context**: paste relevant sections from `_HYPOTHESES.md` (variable definitions) and `_DATA.md` (source info, merge keys) directly into the delegation prompt — do NOT tell Builder to read these files
+- **Inline compute environment**: specify Personal Computer vs Cluster — Builder adjusts execution strategy accordingly
 - Specify: data size assessment from Scout preflight
 - Builder decides DuckDB vs pandas based on data size (user may override)
+- On cluster: Builder writes SLURM submission script if data processing is heavy (>1GB or >10min estimated)
 
 **Step 3 — Staged Validation**
 Delegate to **Sentinel** with explicit tier instructions:
@@ -139,10 +149,13 @@ When calling any subagent, **inline all relevant context directly into the promp
    - Variables: {paste variable definitions table}
    - Data: {paste relevant data source info from _DATA.md}
    - Plan: {paste the specific plan section, not just a reference}
-3. INPUT: {data file paths, previous outputs}
-4. OUTPUT: {expected deliverable and location}
-5. BUDGET: {max tool calls — typically 15-25 for standard tasks, 30-40 for complex}
-6. BAIL-OUT: {when to stop and return partial results}
+3. COMPUTE ENVIRONMENT: {personal_computer | cluster}
+   - personal_computer: Stata available, run directly, save .dta when needed
+   - cluster: NO Stata, heavy jobs via SLURM sbatch, skip .dta, login node has limited resources
+4. INPUT: {data file paths, previous outputs}
+5. OUTPUT: {expected deliverable and location}
+6. BUDGET: {max tool calls — typically 15-25 for standard tasks, 30-40 for complex}
+7. BAIL-OUT: {when to stop and return partial results}
 ```
 
 **Why inline?** Every file read costs ~10-15 seconds. Inlining the 2-3 relevant paragraphs saves 30-60 seconds per subagent call.

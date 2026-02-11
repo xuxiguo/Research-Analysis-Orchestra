@@ -2,6 +2,18 @@
 
 ## Quick Start
 
+### Step 0: Declare Your Compute Environment
+At the very beginning of your session, tell the Strategist or Conductor which environment you're using:
+```
+@Strategist I'm on my personal computer. Plan analysis for: {your research question}
+@Strategist I'm on cluster. Plan analysis for: {your research question}
+```
+
+| Environment | Stata | Execution | Heavy Jobs |
+|-------------|-------|-----------|------------|
+| **Personal Computer** | Available (`stata-mcp`) | Direct, local RAM/CPU | Run directly |
+| **Cluster** | Not available | Login node (limited resources) | Submit via SLURM (`sbatch`) |
+
 ### Step 1: Plan Your Analysis
 ```
 @Strategist Plan analysis for: {your research question and hypotheses}
@@ -173,8 +185,9 @@ The Builder and Executor choose tools based on task:
 | Complex joins/aggregations | DuckDB/SQL | Optimized for SQL operations |
 | Custom transformations | Python/pandas | Flexible, rich ecosystem |
 | Small-medium data | Python/pandas | Simpler development |
-| Econometric regressions | Stata (via stata-mcp) | Industry standard, `reghdfe` |
-| Stata unavailable | Python/linearmodels | Capable fallback |
+| Econometric regressions (PC) | Stata (via stata-mcp) | Industry standard, `reghdfe` |
+| Econometric regressions (Cluster) | Python/linearmodels | Stata not available on cluster |
+| Heavy processing (Cluster) | Python + SLURM | Must submit to scheduler |
 | User specifies | Whatever you say | Override always wins |
 
 **To override**, tell the Strategist or Conductor:
@@ -241,10 +254,10 @@ Raw data is in data/raw/. Plan analysis for: {hypothesis}
 |---------|----------|
 | Agent not recognized | Copy `.agent.md` files to `%APPDATA%\Code\User\prompts\` |
 | Subagent calls fail | Enable `chat.customAgentInSubagent.enabled` in VS Code settings |
-| Stata-MCP not available | Executor auto-detects; falls back to Python `linearmodels` |
-| Memory errors | Tell Builder to use DuckDB instead of pandas |
+| Stata-MCP not available | On PC: check Stata install. On cluster: Stata is never available — uses Python `linearmodels` |
+| Memory errors | Tell Builder to use DuckDB instead of pandas. On cluster: submit via SLURM with more `--mem` |
 | Wrong results | Have Reviewer audit; check hypothesis cross-check table |
-| Slow processing | Consider DuckDB for large data; use checkpoint saves |
+| Slow processing | Consider DuckDB for large data; on cluster use SLURM for heavy jobs |
 | Subagent too slow | Models are optimized: Sonnet 4.5 for most agents, Opus 4 only for Debugger |
 | Subagent stuck in loop | Agents have tool-call budgets and early-return rules; report if persists |
 | Redundant file reads | Conductor inlines context; subagents shouldn't re-read backbone docs |

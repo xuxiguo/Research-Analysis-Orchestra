@@ -44,9 +44,9 @@ Self-check result: ⚠️ REVIEW_RECOMMENDED (H3 contradicts)
 The Conductor uses these flags to decide whether to invoke the Reviewer.
 
 ## Stata-MCP Integration
-At the start of every task, check Stata availability:
+The Conductor inlines the compute environment into your task prompt. Your Stata strategy depends on this:
 
-### If stata-mcp is available (preferred):
+### Personal Computer — Stata Available (preferred)
 Use `stata-mcp` tools (`mcp_stata-mcp_stata_run_selection` or `mcp_stata-mcp_stata_run_file`) to run Stata code directly.
 
 **Stata workflow**:
@@ -72,7 +72,29 @@ esttab using "output/tables/table_main.tex", replace ///
     nomtitles
 ```
 
-### If stata-mcp is NOT available (fallback):
+### Cluster — No Stata (Python fallback)
+Stata is **NOT available** on cluster. Always use Python with `statsmodels` and `linearmodels`.
+For heavy regressions (large samples, many specifications), write a SLURM submission script alongside the Python script.
+
+**SLURM wrapper** (save to `scripts/slurm_{regression_name}.sh`):
+```bash
+#!/bin/bash
+#SBATCH --job-name=reg_{name}
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+#SBATCH --time=02:00:00
+#SBATCH --mem=32G
+#SBATCH --cpus-per-task=4
+
+module load python/{version}
+source {venv_path}/bin/activate
+
+python scripts/{regression_script}.py
+```
+
+Light regressions (small samples, quick specs) can run directly on the login node.
+
+### Personal Computer — Stata NOT installed (fallback)
 Use Python with `statsmodels` and `linearmodels`:
 
 ```python

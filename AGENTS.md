@@ -14,13 +14,48 @@ All agent communication happens through structured documents in `docs/`:
 ## Docs Directory
 docs/
 
+## Compute Environment
+The user declares their compute environment at the start of each project. This affects tool availability, resource management, and job submission:
+
+| Dimension | Personal Computer | Cluster (SLURM) |
+|-----------|-------------------|------------------|
+| **Stata** | Available (via `stata-mcp`) | **NOT available** — use Python `linearmodels` |
+| **RAM/CPU** | Local resources, direct execution | Login node has limited resources |
+| **Heavy processing** | Run directly | **Must submit to SLURM** for large RAM/CPU/long-running jobs |
+| **Job submission** | Not needed | `sbatch` scripts for heavy tasks |
+| **DTA files** | Save when Stata regressions planned | **Skip** — no Stata downstream |
+
+**The Conductor must capture the compute environment in Phase 0** and inline it into every subagent delegation prompt.
+
+### SLURM Submission (Cluster Only)
+When on cluster, heavy processing scripts must be wrapped in a SLURM submission script:
+```bash
+#!/bin/bash
+#SBATCH --job-name={job_name}
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+#SBATCH --time={HH:MM:SS}
+#SBATCH --mem={memory_in_GB}G
+#SBATCH --cpus-per-task={n_cpus}
+#SBATCH --partition={partition_name}
+
+module load python/{version}
+source {venv_path}/bin/activate
+
+python scripts/{script_name}.py
+```
+- Scripts must be **self-contained** (no interactive input, all paths absolute or relative to project root)
+- Always create a `logs/` directory for SLURM output
+- Use `--mem` based on data size estimate from Scout preflight
+- Agents should write both the Python script AND the SLURM wrapper
+
 ## Language Conventions
-- **Processing language decision**: Agents choose based on data size and task requirements. User may override at project start.
+- **Processing language decision**: Agents choose based on data size, task requirements, and **compute environment**. User may override at project start.
   - **DuckDB/SQL**: Preferred for large datasets (>1GB or millions of rows), complex joins, aggregations
   - **Python** (`pandas`, `numpy`, `scipy`, `statsmodels`, `linearmodels`): General-purpose processing, smaller datasets, custom transformations
-  - **Stata** (via `stata-mcp`): Regressions, econometric analysis, table generation. Check availability at start; fall back to Python `statsmodels`/`linearmodels` if unavailable.
+  - **Stata** (via `stata-mcp`): Regressions, econometric analysis, table generation. **Only available on Personal Computer**. On cluster, always use Python `linearmodels`.
 - Prefer **Parquet** format for intermediate data files (typed, compressed, cross-platform)
-- Also save **`.dta`** when downstream Stata processing is expected
+- Save **`.dta`** only when on Personal Computer and downstream Stata processing is expected
 
 ## Data Directory Conventions
 - `data/raw/` — untouched files from upstream data extraction (NEVER modify)

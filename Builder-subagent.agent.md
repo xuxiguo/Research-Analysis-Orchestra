@@ -36,6 +36,40 @@ Choose the right tool for the job:
 | Small-medium data (<1GB) | **Python/pandas** | Simpler, faster development |
 | User specifies preference | **Whatever user says** | User override always wins |
 
+## Compute Environment Awareness
+The Conductor inlines the compute environment (`personal_computer` or `cluster`) into your delegation prompt.
+
+### Personal Computer
+- Run scripts directly in terminal
+- Stata is available for downstream use — save `.dta` alongside Parquet when the plan specifies Stata regressions
+- All local RAM/CPU available
+
+### Cluster (SLURM)
+- **Login node has limited resources** — do NOT run heavy processing directly
+- For heavy jobs (>1GB data, >10min estimated, large merges): write a SLURM submission script alongside the Python script
+- **No Stata** — skip `.dta` saves entirely, only save Parquet
+- Scripts must be **self-contained** (no interactive prompts, all paths relative to project root)
+
+**SLURM wrapper template** (save to `scripts/slurm_{job_name}.sh`):
+```bash
+#!/bin/bash
+#SBATCH --job-name={job_name}
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+#SBATCH --time={HH:MM:SS}
+#SBATCH --mem={memory}G
+#SBATCH --cpus-per-task={n_cpus}
+#SBATCH --partition={partition}
+
+module load python/{version}
+source {venv_path}/bin/activate
+
+python scripts/{script_name}.py
+```
+
+- Light tasks (file inspection, small transforms <500MB) can run directly on login node
+- When submitting via SLURM, tell the Conductor: "Script written and SLURM job submitted. Check `logs/` for output when complete."
+
 **DuckDB usage pattern**:
 ```python
 import duckdb
@@ -136,7 +170,8 @@ Keys used:       {key columns}
 - Save to `data/processed/` for intermediate datasets
 - Save to `data/final/` for analysis-ready datasets
 - **Parquet** is the default format (typed, compressed)
-- Also save **`.dta`** if the analysis plan indicates Stata regressions
+- Save **`.dta`** only on Personal Computer when the analysis plan indicates Stata regressions
+- On Cluster: **skip `.dta`** — Stata is not available
 
 ## Decision Escalation
 When uncertain, **stop and present 2-3 options** to the Conductor:

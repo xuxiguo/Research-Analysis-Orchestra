@@ -1,6 +1,9 @@
 # VS Code agent orchestration metadata
 .specstory/
 
+# SLURM logs
+logs/
+
 # Python
 __pycache__/
 *.pyc

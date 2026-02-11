@@ -47,6 +47,11 @@ Engage the user in structured conversation:
 - What is the expected sign/direction of each key coefficient?
 - What is the identification strategy (FE, IV, DiD, RDD, etc.)?
 - What robustness checks are planned?
+- **What is the compute environment?** (personal computer or cluster) — this affects tool availability and the analysis plan
+  - Personal computer: Stata available, local execution
+  - Cluster: no Stata (use Python `linearmodels`), heavy jobs via SLURM
+
+Record the compute environment in the analysis plan under **Section 10: Notes for Conductor**.
 
 ### 2. Data & Method Exploration
 Delegate discovery tasks:
